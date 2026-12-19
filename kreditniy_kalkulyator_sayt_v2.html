@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кредитный калькулятор — Сравнение стратегий погашения</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --primary-light: #3b82f6;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --blue: #2563eb;
+    --blue-bg: #eff6ff;
+    --green: #15803d;
+    --green-bg: #f0fdf4;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 48px;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
+    color: #ffffff;
+    padding: 36px 20px;
+    text-align: center;
+    margin-bottom: 32px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+  }
+
+  .header h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .header p {
+    color: #dbeafe;
+    max-width: 680px;
+    margin: 0 auto;
+    font-size: 0.95rem;
+  }
+
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .section-card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    border: 1px solid var(--border);
+  }
+
+  .section-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* Grid 1: Inputs & KPI Results */
+  .top-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 28px;
+  }
+
+  @media (max-width: 860px) {
+    .top-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .input-group {
+    margin-bottom: 22px;
+  }
+
+  .input-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .input-header label {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #334155;
+  }
+
+  .num-input {
+    width: 130px;
+    padding: 8px 12px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: right;
+    color: var(--primary);
+    background: #f8fafc;
+  }
+
+  .num-input:focus {
+    outline: none;
+    border-color: var(--primary-light);
+    background: #ffffff;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--primary-light);
+    cursor: pointer;
+    height: 6px;
+  }
+
+  .banks-bar {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px dashed #cbd5e1;
+  }
+
+  .banks-label {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+
+  .bank-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .bank-btn {
+    padding: 7px 12px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .bank-btn:hover {
+    border-color: var(--primary-light);
+    background: #eff6ff;
+  }
+
+  .bank-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  /* Results Cards */
+  .kpi-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .kpi-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  @media (max-width: 520px) {
+    .kpi-row-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .kpi-box {
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+
+  .kpi-box.annuity {
+    background: var(--red-bg);
+    border-color: #fecaca;
+  }
+
+  .kpi-box.diff {
+    background: var(--blue-bg);
+    border-color: #bfdbfe;
+  }
+
+  .kpi-box.economy {
+    background: var(--green-bg);
+    border-color: #bbf7d0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .kpi-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #475569;
+  }
+
+  .kpi-val {
+    font-size: 1.45rem;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+
+  .annuity .kpi-val { color: var(--red); }
+  .diff .kpi-val { color: var(--blue); }
+  .economy .kpi-val { color: var(--green); font-size: 1.65rem; }
+
+  .kpi-sub {
+    font-size: 0.82rem;
+    color: #475569;
+  }
+
+  /* Charts Section */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  @media (max-width: 860px) {
+    .charts-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .chart-panel {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .chart-panel h3 {
+    font-size: 1rem;
+    color: #1e293b;
+    margin-bottom: 16px;
+  }
+
+  .bar-group {
+    margin-bottom: 18px;
+  }
+
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .bar-track {
+    width: 100%;
+    height: 22px;
+    background: #e2e8f0;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.3s ease;
+  }
+
+  .bar-fill.red { background: var(--red); }
+  .bar-fill.blue { background: var(--blue); }
+
+  canvas {
+    width: 100%;
+    height: 220px;
+    display: block;
+  }
+
+  .legend-inline {
+    display: flex;
+    gap: 18px;
+    font-size: 0.85rem;
+    margin-top: 12px;
+    color: #475569;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+
+  /* Table Section */
+  .table-controls {
+    display: flex;
+    gap: 10px;
+  }
+
+  .tab-btn {
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tab-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  .table-wrap {
+    max-height: 360px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    text-align: right;
+  }
+
+  th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    padding: 12px 14px;
+    position: sticky;
+    top: 0;
+    border-bottom: 2px solid #cbd5e1;
+  }
+
+  th:first-child, td:first-child {
+    text-align: center;
+  }
+
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  tr:hover td {
+    background: #f8fafc;
+  }
+
+  /* Rules Section */
+  .rules-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  @media (max-width: 900px) {
+    .rules-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 520px) {
+    .rules-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .rule-card {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .rule-badge {
+    display: inline-block;
+    background: var(--primary);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.8rem;
+    padding: 2px 9px;
+    border-radius: 99px;
+    margin-bottom: 8px;
+  }
+
+  .rule-card h4 {
+    font-size: 0.95rem;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+
+  .rule-card p {
+    font-size: 0.84rem;
+    color: #475569;
+  }
+
+  .footer {
+    text-align: center;
+    margin-top: 32px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Калькулятор кредитных стратегий</h1>
+  <p>Интерактивное сравнение аннуитетных и дифференцированных платежей по формулам финансовой математики</p>
+</div>
+
+<div class="container">
+
+  <!-- БЛОК 1: ВВОД ДАННЫХ И РЕЗУЛЬТАТЫ (РАЗДЕЛЕНЫ НА ДВЕ ПРОСТОРНЫЕ КОЛОНКИ) -->
+  <div class="top-grid">
+    
+    <!-- Левая карточка: Параметры кредита -->
+    <div class="section-card">
+      <div class="section-title">1. Параметры вашего кредита</div>
+
+      <div class="input-group">
+        <div class="input-header">
+          <label for="amountInput">Сумма кредита (₽)</label>
+          <input type="number" id="amountInput" class="num-input" value="1000000" min="10000" max="50000000" step="10000">
+        </div>
+        <input type="range" id="amountRange" min="50000" max="5000000" step="50000" value="1000000">
+      </div>
+
+      <div class="input-group">
+        <div class="input-header">
+          <label for="monthsInput">Срок кредита (месяцев)</label>
+          <input type="number" id="monthsInput" class="num-input" value="36" min="1" max="360" step="1">
+        </div>
+        <input type="range" id="monthsRange" min="6" max="120" step="6" value="36">
+      </div>
+
+      <div class="input-group" style="margin-bottom: 0;">
+        <div class="input-header">
+          <label for="rateInput">Годовая ставка (%)</label>
+          <input type="number" id="rateInput" class="num-input" value="24.3" min="0" max="60" step="0.1">
+        </div>
+        <input type="range" id="rateRange" min="5" max="35" step="0.1" value="24.3">
+      </div>
+
+      <div class="banks-bar">
+        <div class="banks-label">Быстрый выбор ставок топ-5 банков РФ (2026 г.):</div>
+        <div class="bank-btns">
+          <button class="bank-btn active" data-rate="24.3">Средняя (24,3%)</button>
+          <button class="bank-btn" data-rate="23.4">ВТБ (23,4%)</button>
+          <button class="bank-btn" data-rate="23.9">Совкомбанк (23,9%)</button>
+          <button class="bank-btn" data-rate="24.2">Т-Банк (24,2%)</button>
+          <button class="bank-btn" data-rate="24.9">СберБанк (24,9%)</button>
+          <button class="bank-btn" data-rate="25.1">Альфа-Банк (25,1%)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Правая карточка: Итоги расчёта -->
+    <div class="section-card">
+      <div class="section-title">2. Итоговые результаты расчёта</div>
+
+      <div class="kpi-stack">
+        <div class="kpi-row-2">
+          <div class="kpi-box annuity">
+            <div class="kpi-label">Аннуитет (переплата)</div>
+            <div class="kpi-val" id="annOverpay">418 060 ₽</div>
+            <div class="kpi-sub">Платёж: <strong id="annMonthly">39 391 ₽/мес</strong></div>
+            <div class="kpi-sub">Всего банку: <span id="annTotal">1 418 060 ₽</span></div>
+          </div>
+
+          <div class="kpi-box diff">
+            <div class="kpi-label">Дифференциал (переплата)</div>
+            <div class="kpi-val" id="diffOverpay">374 625 ₽</div>
+            <div class="kpi-sub">Платежи: <strong id="diffRange">48 028 → 28 340 ₽</strong></div>
+            <div class="kpi-sub">Всего банку: <span id="diffTotal">1 374 625 ₽</span></div>
+          </div>
+        </div>
+
+        <div class="kpi-box economy">
+          <div>
+            <div class="kpi-label" style="color: #166534;">Чистая экономия на дифференцированной схеме</div>
+            <div class="kpi-val" id="economyRub">43 435 ₽</div>
+          </div>
+          <div style="text-align: right;">
+            <div class="kpi-sub" style="color: #166534; font-weight: 700; font-size: 1rem;" id="economyPct">−10,39% от переплаты</div>
+            <div class="kpi-sub">Остаток долга через 1 год меньше на <strong id="year1Diff">76 577 ₽</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- БЛОК 2: ОТДЕЛЬНЫЙ ПРОСТОРНЫЙ БЛОК С ДИАГРАММАМИ -->
+  <div class="section-card">
+    <div class="section-title">3. Наглядные диаграммы сравнения</div>
+    
+    <div class="charts-grid">
+      <!-- Диаграмма 1: Столбцы переплат -->
+      <div class="chart-panel">
+        <h3>Сравнение итоговой переплаты по процентам</h3>
+        
+        <div class="bar-group">
+          <div class="bar-meta">
+            <span>Аннуитетная схема</span>
+            <span id="barAnnLabel" style="color: var(--red);">418 060 ₽</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill red" id="barAnnFill" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <div class="bar-group" style="margin-bottom: 10px;">
+          <div class="bar-meta">
+            <span>Дифференцированная схема</span>
+            <span id="barDiffLabel" style="color: var(--blue);">374 625 ₽</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill blue" id="barDiffFill" style="width: 89.6%;"></div>
+          </div>
+        </div>
+
+        <p style="font-size: 0.83rem; color: var(--muted); margin-top: 14px;">
+          При аннуитете основной долг в начале срока гасится медленнее, поэтому банк начисляет проценты на большую сумму.
+        </p>
+      </div>
+
+      <!-- Диаграмма 2: График динамики платежей по месяцам -->
+      <div class="chart-panel">
+        <h3>Динамика ежемесячного платежа по месяцам</h3>
+        <canvas id="paymentsCanvas" width="540" height="220"></canvas>
+        <div class="legend-inline">
+          <span><i class="dot" style="background: var(--red);"></i>Аннуитетный (фиксированный)</span>
+          <span><i class="dot" style="background: var(--blue);"></i>Дифференцированный (убывающий)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- БЛОК 3: ПОМЕСЯЧНЫЙ ГРАФИК ПЛАТЕЖЕЙ -->
+  <div class="section-card">
+    <div class="section-title">
+      <span>4. Помесячный график платежей</span>
+      <div class="table-controls">
+        <button class="tab-btn active" id="btnShowDiff">Дифференцированный график</button>
+        <button class="tab-btn" id="btnShowAnn">Аннуитетный график</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Месяц</th>
+            <th>Ежемесячный платёж</th>
+            <th>В основной долг</th>
+            <th>Проценты банка</th>
+            <th>Остаток долга</th>
+          </tr>
+        </thead>
+        <tbody id="scheduleBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- БЛОК 4: ПАМЯТКА ЗАЁМЩИКА -->
+  <div class="section-card">
+    <div class="section-title">5. Памятка заёмщика: 4 правила защиты бюджета</div>
+    <div class="rules-grid">
+      <div class="rule-card">
+        <span class="rule-badge">Правило 1</span>
+        <h4>Считайте полную переплату</h4>
+        <p>Смотрите не только на удобный ежемесячный платёж, но и на общую сумму процентов за весь срок кредита.</p>
+      </div>
+      <div class="rule-card">
+        <span class="rule-badge">Правило 2</span>
+        <h4>Уточняйте схему погашения</h4>
+        <p>Если доход позволяет платить больше в первые месяцы, дифференцированная схема заметно снизит переплату.</p>
+      </div>
+      <div class="rule-card">
+        <span class="rule-badge">Правило 3</span>
+        <h4>Гасите досрочно в 1-й год</h4>
+        <p>При аннуитете выгоднее всего вносить досрочные платежи в первой трети срока с уменьшением срока кредита.</p>
+      </div>
+      <div class="rule-card">
+        <span class="rule-badge">Правило 4</span>
+        <h4>Проверяйте расчёты сами</h4>
+        <p>Используйте независимый калькулятор до подписания договора, чтобы исключить навязанные страховки.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  Индивидуальный проект по математике «Сравнение стратегий погашения кредитов в крупнейших банках РФ»<br>
+  Выполнил: Бондарев Илья, 9 «В» класс • БООУ г. Омска «СОШ № 63», 2026 г.
+</div>
+
+<script>
+  const amountInput = document.getElementById('amountInput');
+  const amountRange = document.getElementById('amountRange');
+  const monthsInput = document.getElementById('monthsInput');
+  const monthsRange = document.getElementById('monthsRange');
+  const rateInput = document.getElementById('rateInput');
+  const rateRange = document.getElementById('rateRange');
+  const bankBtns = document.querySelectorAll('.bank-btn');
+
+  let currentMode = 'diff';
+  let lastScheduleAnn = [];
+  let lastScheduleDiff = [];
+
+  function fmt(num) {
+    return Math.round(num).toLocaleString('ru-RU') + ' ₽';
+  }
+
+  function calculate() {
+    let S = parseFloat(amountInput.value) || 0;
+    let n = parseInt(monthsInput.value) || 1;
+    let annualRate = parseFloat(rateInput.value);
+    if (isNaN(annualRate) || annualRate < 0) annualRate = 0;
+    if (S < 0) S = 0;
+    if (n < 1) n = 1;
+    if (n > 360) n = 360;
+
+    const r = annualRate / 12 / 100;
+
+    // 1. Аннуитет
+    let annMonth = 0;
+    if (r === 0) {
+      annMonth = S / n;
+    } else {
+      const k = Math.pow(1 + r, n);
+      annMonth = S * (r * k) / (k - 1);
+    }
+
+    lastScheduleAnn = [];
+    let balAnn = S;
+    let totalAnn = 0;
+    let balAnn12 = S;
+
+    for (let m = 1; m <= n; m++) {
+      let interest = balAnn * r;
+      let principal = annMonth - interest;
+      if (m === n) {
+        principal = balAnn;
+        annMonth = principal + interest;
+      }
+      balAnn = Math.max(0, balAnn - principal);
+      totalAnn += (principal + interest);
+      if (m === 12) balAnn12 = balAnn;
+      lastScheduleAnn.push({ m, payment: principal + interest, principal, interest, balance: balAnn });
+    }
+    if (n < 12) balAnn12 = 0;
+    const overpayAnn = Math.max(0, totalAnn - S);
+
+    // 2. Дифференциал
+    lastScheduleDiff = [];
+    let balDiff = S;
+    let totalDiff = 0;
+    let balDiff12 = S;
+    const basePart = S / n;
+
+    for (let m = 1; m <= n; m++) {
+      let interest = balDiff * r;
+      let principal = (m === n) ? balDiff : basePart;
+      let payment = principal + interest;
+      balDiff = Math.max(0, balDiff - principal);
+      totalDiff += payment;
+      if (m === 12) balDiff12 = balDiff;
+      lastScheduleDiff.push({ m, payment, principal, interest, balance: balDiff });
+    }
+    if (n < 12) balDiff12 = 0;
+    const overpayDiff = Math.max(0, totalDiff - S);
+
+    const firstDiff = lastScheduleDiff.length ? lastScheduleDiff[0].payment : 0;
+    const lastDiff = lastScheduleDiff.length ? lastScheduleDiff[lastScheduleDiff.length - 1].payment : 0;
+
+    const economy = Math.max(0, overpayAnn - overpayDiff);
+    const economyPct = overpayAnn > 0 ? ((economy / overpayAnn) * 100).toFixed(2).replace('.', ',') : '0,00';
+    const year1Diff = Math.max(0, balAnn12 - balDiff12);
+
+    // Обновление карточек результатов
+    document.getElementById('annOverpay').textContent = fmt(overpayAnn);
+    document.getElementById('annMonthly').textContent = fmt(lastScheduleAnn.length ? lastScheduleAnn[0].payment : 0) + '/мес';
+    document.getElementById('annTotal').textContent = fmt(totalAnn);
+
+    document.getElementById('diffOverpay').textContent = fmt(overpayDiff);
+    document.getElementById('diffRange').textContent = Math.round(firstDiff).toLocaleString('ru-RU') + ' → ' + fmt(lastDiff);
+    document.getElementById('diffTotal').textContent = fmt(totalDiff);
+
+    document.getElementById('economyRub').textContent = fmt(economy);
+    document.getElementById('economyPct').textContent = '−' + economyPct + '% от переплаты';
+    document.getElementById('year1Diff').textContent = fmt(year1Diff);
+
+    // Обновление столбчатой диаграммы
+    document.getElementById('barAnnLabel').textContent = fmt(overpayAnn);
+    document.getElementById('barDiffLabel').textContent = fmt(overpayDiff);
+
+    if (overpayAnn > 0) {
+      document.getElementById('barAnnFill').style.width = '100%';
+      document.getElementById('barDiffFill').style.width = Math.max(5, (overpayDiff / overpayAnn) * 100) + '%';
+    } else {
+      document.getElementById('barAnnFill').style.width = '0%';
+      document.getElementById('barDiffFill').style.width = '0%';
+    }
+
+    drawChart(lastScheduleAnn, lastScheduleDiff);
+    renderTable();
+  }
+
+  function drawChart(annData, diffData) {
+    const canvas = document.getElementById('paymentsCanvas');
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (!annData.length || !diffData.length) return;
+
+    const padLeft = 65;
+    const padRight = 20;
+    const padTop = 20;
+    const padBottom = 30;
+    const plotW = w - padLeft - padRight;
+    const plotH = h - padTop - padBottom;
+
+    const maxVal = Math.max(diffData[0].payment, annData[0].payment) * 1.1;
+    const minVal = 0;
+
+    // Сетка
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1;
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = '#64748b';
+    ctx.textAlign = 'right';
+
+    for (let i = 0; i <= 4; i++) {
+      const y = padTop + (plotH * i) / 4;
+      const val = maxVal * (1 - i / 4);
+      ctx.beginPath();
+      ctx.moveTo(padLeft, y);
+      ctx.lineTo(w - padRight, y);
+      ctx.stroke();
+      ctx.fillText(Math.round(val / 1000) + ' тыс.', padLeft - 8, y + 4);
+    }
+
+    const n = annData.length;
+    function getX(idx) {
+      if (n === 1) return padLeft + plotW / 2;
+      return padLeft + (idx / (n - 1)) * plotW;
+    }
+    function getY(val) {
+      return padTop + plotH - ((val - minVal) / (maxVal - minVal || 1)) * plotH;
+    }
+
+    // Линия аннуитета (красная)
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    annData.forEach((item, idx) => {
+      const x = getX(idx);
+      const y = getY(item.payment);
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // Линия дифференциала (синяя)
+    ctx.strokeStyle = '#2563eb';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    diffData.forEach((item, idx) => {
+      const x = getX(idx);
+      const y = getY(item.payment);
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // Подписи оси X
+    ctx.fillStyle = '#64748b';
+    ctx.textAlign = 'center';
+    ctx.fillText('1 мес.', padLeft, h - 8);
+    if (n > 2) {
+      ctx.fillText(Math.round(n / 2) + ' мес.', padLeft + plotW / 2, h - 8);
+    }
+    if (n > 1) {
+      ctx.fillText(n + ' мес.', w - padRight, h - 8);
+    }
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('scheduleBody');
+    const data = currentMode === 'diff' ? lastScheduleDiff : lastScheduleAnn;
+    let html = '';
+    for (let i = 0; i < data.length; i++) {
+      const row = data[i];
+      html += `<tr>
+        <td>${row.m}</td>
+        <td><strong>${fmt(row.payment)}</strong></td>
+        <td>${fmt(row.principal)}</td>
+        <td style="color:#dc2626;">${fmt(row.interest)}</td>
+        <td>${fmt(row.balance)}</td>
+      </tr>`;
+    }
+    tbody.innerHTML = html;
+  }
+
+  // Синхронизация инпутов и ползунков
+  amountRange.addEventListener('input', () => { amountInput.value = amountRange.value; calculate(); });
+  amountInput.addEventListener('input', () => { amountRange.value = amountInput.value; calculate(); });
+
+  monthsRange.addEventListener('input', () => { monthsInput.value = monthsRange.value; calculate(); });
+  monthsInput.addEventListener('input', () => { monthsRange.value = monthsInput.value; calculate(); });
+
+  rateRange.addEventListener('input', () => {
+    rateInput.value = rateRange.value;
+    bankBtns.forEach(b => b.classList.remove('active'));
+    calculate();
+  });
+  rateInput.addEventListener('input', () => {
+    rateRange.value = rateInput.value;
+    bankBtns.forEach(b => b.classList.remove('active'));
+    calculate();
+  });
+
+  bankBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      bankBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const r = btn.getAttribute('data-rate');
+      rateInput.value = r;
+      rateRange.value = r;
+      calculate();
+    });
+  });
+
+  document.getElementById('btnShowDiff').addEventListener('click', (e) => {
+    currentMode = 'diff';
+    e.target.classList.add('active');
+    document.getElementById('btnShowAnn').classList.remove('active');
+    renderTable();
+  });
+
+  document.getElementById('btnShowAnn').addEventListener('click', (e) => {
+    currentMode = 'ann';
+    e.target.classList.add('active');
+    document.getElementById('btnShowDiff').classList.remove('active');
+    renderTable();
+  });
+
+  calculate();
+</script>
+</body>
+</html>
